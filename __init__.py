@@ -4,10 +4,10 @@ import os
 import time
 
 class SEQUENCER_OT_add_text_node(bpy.types.Operator):
-    """Add a text node to the sequencer"""
+    """Add a Shot Description node to the sequencer"""
     bl_idname = "sequencer.add_text_node"
-    bl_label = "Add Text Node"
-    bl_description = "Adds a text node to the sequencer timeline"
+    bl_label = "Add Shot Description Node"
+    bl_description = "Adds a shot description node to the sequencer timeline"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -129,12 +129,12 @@ class SEQUENCER_OT_generate_storyboard_from_text(bpy.types.Operator):
         return {'FINISHED'}
 
 class SEQUENCER_PT_text_node_panel(bpy.types.Panel):
-    """Panel for adding text nodes in the Sequencer"""
-    bl_label = "Text Node Tools"
-    bl_idname = "SEQUENCER_PT_text_node_panel"
+    """Panel for planning out shots in the Sequencer"""
+    bl_label = "boardorder"
+    bl_idname = "SEQUENCER_PT_boardorder_panel"
     bl_space_type = 'SEQUENCE_EDITOR'
     bl_region_type = 'UI'
-    bl_category = "Text Tools"
+    bl_category = "boardorder"
     bl_context = "sequencer"
 
     def draw(self, context):
