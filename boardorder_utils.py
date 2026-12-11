@@ -9,11 +9,11 @@ import uuid
 from urllib import request
 
 # Global configuration - can be overridden by environment variables
-COMFYUI_LOCATION = os.environ.get('COMFYUI_LOCATION',"/skryn/code/rezdev/ComfyUI" )  # Default path
-COMFYUI_URL = os.environ.get('COMFYUI_URL', 'http://127.0.0.1:8188/prompt')
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), 'template_z_image_turbo.json')
+COMFYUI_LOCATION = os.environ.get('COMFYUI_LOCATION',"" )  # Change this path to where your ComfyUI is installed.
+COMFYUI_URL = os.environ.get('COMFYUI_URL', 'http://127.0.0.1:8188/prompt')
 
-def generate_image(prompt):
+def generate_image(description_strip, comfyui_location, storyboard_channel):
     """Generate an image using ComfyUI and return the save path.
 
     Args:
@@ -22,6 +22,13 @@ def generate_image(prompt):
     Returns:
         str: Path to the generated image
     """
+    TIMEOUT = 300 #how long to wait for image generation. on my machine zimage turbo usually takes 30Sec. five minutes means something went wrong.
+
+    # Get the text description
+    shot_name = description_strip.text
+    text_datablock = description_strip[f"{shot_name}_description"]
+    prompt = text_datablock.as_string()
+
     # Load template
     with open(TEMPLATE_PATH, 'r') as file:
         data = json.load(file)
@@ -29,32 +36,36 @@ def generate_image(prompt):
     # Set parameters
     data["57:27"]["inputs"]["text"] = prompt
     data["57:3"]["inputs"]["seed"] = random.randint(1, 999999999999999)
-    print(data["57:3"]["inputs"]["seed"])
 
     # Generate unique filename
     unique_id = str(uuid.uuid4())
     data["9"]["inputs"]["filename_prefix"] = unique_id
-    save_path = os.path.join(COMFYUI_LOCATION, 'output', f"{unique_id}_00001_.png")
+    save_path = os.path.join(comfyui_location, 'output', f"{unique_id}_00001_.png")
 
-    print(f"Saving image to: {save_path}")
 
     # Send request to ComfyUI
     p = {"prompt": data}
     data = json.dumps(p).encode('utf-8')
-    req = request.Request(COMFYUI_URL, data=data)
-    request.urlopen(req)
+    #req = request.Request(COMFYUI_URL, data=data)
+    #request.urlopen(req)
+    try:
+        req = request.Request(COMFYUI_URL, data=data)
+        response = request.urlopen(req)
+    except Exception as e:
+        return {'ERROR'}, f"couldn't connect to the server: {COMFYUI_URL}"
 
-    return save_path
-
-def generate_storyboard(prompt, shot):
-    print(prompt)
-    print(shot)
-    image = generate_image(prompt)
-    print(image)
-    
-    while not os.path.exists(image):
+    wait_time =0
+    while not os.path.exists(save_path) and wait_time < TIMEOUT:
         time.sleep(1)# wait for the image to be generated
+        wait_time += 1
     time.sleep(1) # additional buffer time.
+
+    img_strip =import_image(save_path, storyboard_channel, description_strip)
+    #publishing system integration goes here. publish save_path as a storyboard.
+    if img_strip:
+        return {'FINISHED'}, f"Generated storyboard for shot: {shot_name}"
+    else: 
+        return {'ERROR'}, f"couldn't import image {save_path}"
 
 
 def import_image(image_path, channel, strip):
